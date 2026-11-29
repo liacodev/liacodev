@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leave a Review</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6f8;
+      margin: 0;
+      padding: 30px 16px;
+      color: #222;
+    }
+
+    .review-card {
+      max-width: 520px;
+      margin: 30px auto;
+      padding: 28px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    }
+
+    h1 { margin-top: 0; font-size: 26px; }
+
+    label {
+      display: block;
+      margin: 18px 0 8px;
+      font-weight: bold;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    textarea { min-height: 130px; resize: vertical; }
+
+    .stars {
+      display: flex;
+      gap: 8px;
+      font-size: 34px;
+    }
+
+    .stars button {
+      border: 0;
+      background: none;
+      color: #ccc;
+      cursor: pointer;
+      padding: 0;
+      font-size: 34px;
+    }
+
+    .stars button.selected { color: #e6a700; }
+
+    .consent {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-weight: normal;
+      line-height: 1.5;
+    }
+
+    .consent input { width: auto; margin-top: 4px; }
+
+    .submit {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      border: 0;
+      border-radius: 7px;
+      background: #222;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .submit:disabled { opacity: 0.6; cursor: wait; }
+
+    #message { margin-top: 16px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+  <main class="review-card">
+    <h1>Leave a Review</h1>
+    <p>Thank you for sharing your experience. Your review will be checked before publication.</p>
+
+    <form id="reviewForm">
+      <label for="clientName">Your name or initials</label>
+      <input
+        id="clientName"
+        type="text"
+        maxlength="80"
+        placeholder="e.g. Alex or A."
+        required
+      >
+
+      <label>Your rating</label>
+      <div class="stars" id="stars" aria-label="Choose a rating">
+        <button type="button" data-rating="1" aria-label="1 star">★</button>
+        <button type="button" data-rating="2" aria-label="2 stars">★</button>
+        <button type="button" data-rating="3" aria-label="3 stars">★</button>
+        <button type="button" data-rating="4" aria-label="4 stars">★</button>
+        <button type="button" data-rating="5" aria-label="5 stars">★</button>
+      </div>
+
+      <label for="reviewText">Your review</label>
+      <textarea
+        id="reviewText"
+        maxlength="2000"
+        minlength="10"
+        placeholder="Tell us about your experience..."
+        required
+      ></textarea>
+
+      <label class="consent">
+        <input type="checkbox" id="consent" required>
+        <span>I agree that my review and chosen display name may be published on this website after approval.</span>
+      </label>
+
+      <button class="submit" id="submitButton" type="submit">
+        Submit Review
+      </button>
+
+      <p id="message" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script src="supabase-config.js"></script>
+  <script>
+    let selectedRating = 0;
+
+    const starButtons = document.querySelectorAll("#stars button");
+    const form = document.getElementById("reviewForm");
+    const message = document.getElementById("message");
+    const submitButton = document.getElementById("submitButton");
+
+    starButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        selectedRating = Number(button.dataset.rating);
+
+        starButtons.forEach(star => {
+          const active = Number(star.dataset.rating) <= selectedRating;
+          star.classList.toggle("selected", active);
+          star.setAttribute("aria-pressed", String(active));
+        });
+      });
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      message.textContent = "";
+
+      if (selectedRating < 1 || selectedRating > 5) {
+        message.textContent = "Please choose a star rating.";
+        return;
+      }
+
+      if (!form.reportValidity()) return;
+
+      const review = {
+        client_name: document.getElementById("clientName").value.trim(),
+        rating: selectedRating,
+        review_text: document.getElementById("reviewText").value.trim()
+      };
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+
+      try {
+        const response = await fetch(REVIEW_FUNCTION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_PUBLISHABLE_KEY
+          },
+          body: JSON.stringify(review)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Submission failed.");
+        }
+
+        message.textContent =
+          "Thank you! Your review has been submitted and is awaiting approval.";
+        message.style.color = "green";
+        form.reset();
+        selectedRating = 0;
+        starButtons.forEach(star => star.classList.remove("selected"));
+
+      } catch (error) {
+        message.textContent =
+          error.message || "Something went wrong. Please try again.";
+        message.style.color = "red";
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Review";
+      }
+    });
+  </script>
+
+</body>
+</html>
