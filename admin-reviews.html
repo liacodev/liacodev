@@ -3,37 +3,41 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leave a Review</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Admin</title>
   <style>
     * { box-sizing: border-box; }
 
     body {
       font-family: Arial, sans-serif;
       background: #f5f6f8;
+      color: #222;
       margin: 0;
       padding: 30px 16px;
-      color: #222;
     }
 
-    .review-card {
-      max-width: 520px;
-      margin: 30px auto;
-      padding: 28px;
+    .container {
+      max-width: 850px;
+      margin: 20px auto;
+    }
+
+    .panel {
       background: white;
+      padding: 24px;
       border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+      box-shadow: 0 4px 18px rgba(0,0,0,.06);
+      margin-bottom: 20px;
     }
 
-    h1 { margin-top: 0; font-size: 26px; }
+    h1, h2 { margin-top: 0; }
 
     label {
       display: block;
-      margin: 18px 0 8px;
       font-weight: bold;
+      margin: 14px 0 7px;
     }
 
-    input, textarea {
+    input {
       width: 100%;
       padding: 12px;
       border: 1px solid #ccc;
@@ -41,173 +45,262 @@
       font: inherit;
     }
 
-    textarea { min-height: 130px; resize: vertical; }
-
-    .stars {
-      display: flex;
-      gap: 8px;
-      font-size: 34px;
-    }
-
-    .stars button {
-      border: 0;
-      background: none;
-      color: #ccc;
-      cursor: pointer;
-      padding: 0;
-      font-size: 34px;
-    }
-
-    .stars button.selected { color: #e6a700; }
-
-    .consent {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      font-weight: normal;
-      line-height: 1.5;
-    }
-
-    .consent input { width: auto; margin-top: 4px; }
-
-    .submit {
-      width: 100%;
-      margin-top: 22px;
-      padding: 14px;
+    button {
+      padding: 11px 16px;
       border: 0;
       border-radius: 7px;
-      background: #222;
-      color: white;
-      font-size: 16px;
       cursor: pointer;
+      font: inherit;
+      margin: 8px 6px 0 0;
     }
 
-    .submit:disabled { opacity: 0.6; cursor: wait; }
+    .primary { background: #222; color: white; }
+    .approve { background: #187a45; color: white; }
+    .reject { background: #a83232; color: white; }
+    .logout { background: #e8e8e8; color: #222; }
 
-    #message { margin-top: 16px; line-height: 1.5; }
+    .review {
+      border: 1px solid #ddd;
+      border-radius: 9px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    .muted { color: #666; font-size: 14px; }
+    .error { color: #b00020; }
+    .success { color: #187a45; }
+
+    #dashboard { display: none; }
   </style>
 </head>
 <body>
 
-  <main class="review-card">
-    <h1>Leave a Review</h1>
-    <p>Thank you for sharing your experience. Your review will be checked before publication.</p>
+<div class="container">
+  <section class="panel" id="loginPanel">
+    <h1>Admin Login</h1>
+    <p class="muted">Sign in with your authorised admin account.</p>
 
-    <form id="reviewForm">
-      <label for="clientName">Your name or initials</label>
-      <input
-        id="clientName"
-        type="text"
-        maxlength="80"
-        placeholder="e.g. Alex or A."
-        required
-      >
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
 
-      <label>Your rating</label>
-      <div class="stars" id="stars" aria-label="Choose a rating">
-        <button type="button" data-rating="1" aria-label="1 star">★</button>
-        <button type="button" data-rating="2" aria-label="2 stars">★</button>
-        <button type="button" data-rating="3" aria-label="3 stars">★</button>
-        <button type="button" data-rating="4" aria-label="4 stars">★</button>
-        <button type="button" data-rating="5" aria-label="5 stars">★</button>
-      </div>
+      <label for="password">Password</label>
+      <input id="password" type="password"
+             autocomplete="current-password" required>
 
-      <label for="reviewText">Your review</label>
-      <textarea
-        id="reviewText"
-        maxlength="2000"
-        minlength="10"
-        placeholder="Tell us about your experience..."
-        required
-      ></textarea>
-
-      <label class="consent">
-        <input type="checkbox" id="consent" required>
-        <span>I agree that my review and chosen display name may be published on this website after approval.</span>
-      </label>
-
-      <button class="submit" id="submitButton" type="submit">
-        Submit Review
-      </button>
-
-      <p id="message" role="status" aria-live="polite"></p>
+      <button class="primary" type="submit">Log In</button>
     </form>
-  </main>
 
-  <script src="supabase-config.js"></script>
-  <script>
-    let selectedRating = 0;
+    <p id="loginMessage" role="status"></p>
+  </section>
 
-    const starButtons = document.querySelectorAll("#stars button");
-    const form = document.getElementById("reviewForm");
-    const message = document.getElementById("message");
-    const submitButton = document.getElementById("submitButton");
+  <section id="dashboard">
+    <div class="panel">
+      <h1>Review Dashboard</h1>
+      <p>Manage client reviews before they appear publicly.</p>
+      <button class="logout" id="logoutButton">Log Out</button>
+      <p id="dashboardMessage" role="status"></p>
+    </div>
 
-    starButtons.forEach(button => {
-      button.addEventListener("click", () => {
-        selectedRating = Number(button.dataset.rating);
+    <div class="panel">
+      <h2>Pending Reviews</h2>
+      <div id="pendingReviews">Loading...</div>
+    </div>
 
-        starButtons.forEach(star => {
-          const active = Number(star.dataset.rating) <= selectedRating;
-          star.classList.toggle("selected", active);
-          star.setAttribute("aria-pressed", String(active));
-        });
-      });
-    });
+    <div class="panel">
+      <h2>Approved Reviews</h2>
+      <div id="approvedReviews">Loading...</div>
+    </div>
 
-    form.addEventListener("submit", async event => {
+    <div class="panel">
+      <h2>Rejected Reviews</h2>
+      <div id="rejectedReviews">Loading...</div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+  const loginPanel = document.getElementById("loginPanel");
+  const dashboard = document.getElementById("dashboard");
+  const loginMessage = document.getElementById("loginMessage");
+  const dashboardMessage = document.getElementById("dashboardMessage");
+
+  function showLogin() {
+    loginPanel.style.display = "block";
+    dashboard.style.display = "none";
+  }
+
+  function showDashboard() {
+    loginPanel.style.display = "none";
+    dashboard.style.display = "block";
+  }
+
+  async function checkAdmin() {
+    const { data: { user }, error: userError } =
+      await db.auth.getUser();
+
+    if (userError || !user) {
+      showLogin();
+      return false;
+    }
+
+    const { data, error } = await db.rpc("is_review_admin");
+
+    if (error || data !== true) {
+      dashboardMessage.textContent =
+        "This account is not authorised to manage reviews.";
+      dashboardMessage.className = "error";
+      await db.auth.signOut();
+      showLogin();
+      return false;
+    }
+
+    showDashboard();
+    await loadReviews();
+    return true;
+  }
+
+  document.getElementById("loginForm").addEventListener(
+    "submit", async event => {
       event.preventDefault();
-      message.textContent = "";
+      loginMessage.textContent = "Signing in...";
 
-      if (selectedRating < 1 || selectedRating > 5) {
-        message.textContent = "Please choose a star rating.";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        loginMessage.textContent = "Login failed. Check your details.";
+        loginMessage.className = "error";
         return;
       }
 
-      if (!form.reportValidity()) return;
+      loginMessage.textContent = "";
+      await checkAdmin();
+    }
+  );
 
-      const review = {
-        client_name: document.getElementById("clientName").value.trim(),
-        rating: selectedRating,
-        review_text: document.getElementById("reviewText").value.trim()
-      };
+  document.getElementById("logoutButton").addEventListener(
+    "click", async () => {
+      await db.auth.signOut();
+      showLogin();
+      loginMessage.textContent = "You have logged out.";
+      loginMessage.className = "success";
+    }
+  );
 
-      submitButton.disabled = true;
-      submitButton.textContent = "Submitting...";
+  function addText(parent, tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    parent.appendChild(element);
+    return element;
+  }
 
-      try {
-        const response = await fetch(REVIEW_FUNCTION_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_PUBLISHABLE_KEY
-          },
-          body: JSON.stringify(review)
-        });
+  async function changeStatus(id, status) {
+    const { error } = await db
+      .from("reviews")
+      .update({ status })
+      .eq("id", id);
 
-        const result = await response.json();
+    if (error) {
+      dashboardMessage.textContent =
+        "Could not update the review. Please try again.";
+      dashboardMessage.className = "error";
+      return;
+    }
 
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || "Submission failed.");
+    dashboardMessage.textContent = "Review updated.";
+    dashboardMessage.className = "success";
+    await loadReviews();
+  }
+
+  async function loadReviews() {
+    const { data, error } = await db
+      .from("reviews")
+      .select("id, client_name, rating, review_text, status, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      dashboardMessage.textContent =
+        "Could not load reviews. Check your database policies.";
+      dashboardMessage.className = "error";
+      return;
+    }
+
+    const groups = {
+      pending: document.getElementById("pendingReviews"),
+      approved: document.getElementById("approvedReviews"),
+      rejected: document.getElementById("rejectedReviews")
+    };
+
+    Object.values(groups).forEach(group => group.replaceChildren());
+
+    Object.entries(groups).forEach(([status, container]) => {
+      const reviews = data.filter(review => review.status === status);
+
+      if (reviews.length === 0) {
+        addText(container, "p", "No reviews here yet.", "muted");
+        return;
+      }
+
+      reviews.forEach(review => {
+        const card = document.createElement("article");
+        card.className = "review";
+
+        addText(card, "h3", review.client_name);
+        addText(card, "p", "Rating: " + review.rating + " / 5");
+        addText(card, "p", review.review_text);
+        addText(
+          card,
+          "p",
+          "Submitted: " + new Date(review.created_at).toLocaleString(),
+          "muted"
+        );
+
+        if (status === "pending") {
+          const approve = document.createElement("button");
+          approve.className = "approve";
+          approve.textContent = "Approve";
+          approve.addEventListener("click", () =>
+            changeStatus(review.id, "approved")
+          );
+
+          const reject = document.createElement("button");
+          reject.className = "reject";
+          reject.textContent = "Reject";
+          reject.addEventListener("click", () =>
+            changeStatus(review.id, "rejected")
+          );
+
+          card.append(approve, reject);
         }
 
-        message.textContent =
-          "Thank you! Your review has been submitted and is awaiting approval.";
-        message.style.color = "green";
-        form.reset();
-        selectedRating = 0;
-        starButtons.forEach(star => star.classList.remove("selected"));
-
-      } catch (error) {
-        message.textContent =
-          error.message || "Something went wrong. Please try again.";
-        message.style.color = "red";
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Submit Review";
-      }
+        container.appendChild(card);
+      });
     });
-  </script>
+  }
+
+  db.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+      showLogin();
+    }
+  });
+
+  checkAdmin();
+</script>
 
 </body>
 </html>
